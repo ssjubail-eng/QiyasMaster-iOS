@@ -4,10 +4,12 @@ struct HomeDashboardView: View {
     @Binding var selectedTab: Int
 
     @EnvironmentObject private var progressStore: UserProgressStore
+    @EnvironmentObject private var storeManager: StoreManager
     @Environment(\.horizontalSizeClass) private var hSize
 
     @State private var activePracticeSession: PracticeSessionConfig?
     @State private var activeMockSession: MockExamSessionConfig?
+    @State private var paywallTrigger: PaywallTrigger?
 
     private var calmGreeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -25,6 +27,9 @@ struct HomeDashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     welcomeHeroCard
+                    if !storeManager.isProUnlocked {
+                        freeTrialPortalCard
+                    }
                     dailyGoalCard
                     isolatedExamPortalsSection
                     calmStudyTipCard
@@ -43,6 +48,9 @@ struct HomeDashboardView: View {
             }
             .fullScreenCover(item: $activeMockSession) { mock in
                 MockExamEngineView(config: mock)
+            }
+            .sheet(item: $paywallTrigger) { trigger in
+                PaywallView(highlightTrack: trigger.track, trialEnded: trigger.trialEnded)
             }
         }
     }
@@ -77,9 +85,11 @@ struct HomeDashboardView: View {
             }
 
             HStack(spacing: 8) {
-                Image(systemName: "sparkles")
+                Image(systemName: storeManager.isProUnlocked ? "crown.fill" : "sparkles")
                     .foregroundStyle(QiyasTheme.gold)
-                Text("نتمنى لكم التوفيق والنجاح • مع تحيات الطالبات أسيل و هتون بن سعود")
+                Text(storeManager.isProUnlocked
+                     ? "النسخة الكاملة مفعّلة مدى الحياة • تحيات الطالبات أسيل و هتون بن سعود"
+                     : "نتمنى لكم التوفيق والنجاح • مع تحيات الطالبات أسيل و هتون بن سعود")
                     .font(.caption.bold())
                     .foregroundStyle(QiyasTheme.gold)
             }
@@ -90,6 +100,108 @@ struct HomeDashboardView: View {
         }
         .padding(16)
         .calmCard()
+    }
+
+    private var freeTrialPortalCard: some View {
+        let qRemaining = storeManager.remainingFreeQuestions(for: .qudurat)
+        let tRemaining = storeManager.remainingFreeQuestions(for: .tahsili)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "gift.fill")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(
+                        LinearGradient(
+                            colors: [QiyasTheme.gold, QiyasTheme.quduratGreen],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("تجربة مجانية سريعة")
+                        .font(.headline.bold())
+                        .foregroundStyle(QiyasTheme.textPrimary)
+                    Text("جرّب \(StoreManager.freeQuestionsPerTrack) أسئلة من كل مسار مجاناً قبل الترقية")
+                        .font(.caption)
+                        .foregroundStyle(QiyasTheme.textSecondary)
+                }
+
+                Spacer()
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    startFreeTrial(for: .qudurat)
+                } label: {
+                    VStack(spacing: 2) {
+                        Text(qRemaining > 0 ? "جرّب القدرات" : "انتهت تجربة القدرات")
+                            .font(.caption.bold())
+                        Text("متبقي \(qRemaining) من \(StoreManager.freeQuestionsPerTrack)")
+                            .font(.caption2)
+                            .opacity(0.85)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 13))
+                .tint(qRemaining > 0 ? QiyasTheme.quduratGreen : QiyasTheme.textSecondary)
+
+                Button {
+                    startFreeTrial(for: .tahsili)
+                } label: {
+                    VStack(spacing: 2) {
+                        Text(tRemaining > 0 ? "جرّب التحصيلي" : "انتهت تجربة التحصيلي")
+                            .font(.caption.bold())
+                        Text("متبقي \(tRemaining) من \(StoreManager.freeQuestionsPerTrack)")
+                            .font(.caption2)
+                            .opacity(0.85)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 13))
+                .tint(tRemaining > 0 ? QiyasTheme.tahsiliBlue : QiyasTheme.textSecondary)
+            }
+
+            Button {
+                paywallTrigger = PaywallTrigger(track: nil, trialEnded: false)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "crown.fill")
+                    Text("فتح جميع الخصائص بدفعة واحدة مدى الحياة")
+                }
+                .font(.caption.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .tint(QiyasTheme.gold)
+        }
+        .padding(16)
+        .calmCard(accent: QiyasTheme.gold)
+    }
+
+    private func startFreeTrial(for track: ExamTrack) {
+        let remaining = storeManager.remainingFreeQuestions(for: track)
+        guard remaining > 0 else {
+            paywallTrigger = PaywallTrigger(track: track, trialEnded: true)
+            return
+        }
+        let qs = Array(QiyasQuestionBank.questions(for: track).shuffled().prefix(remaining))
+        activePracticeSession = PracticeSessionConfig(
+            title: "تجربة \(track.shortTitle) المجانية",
+            track: track,
+            mode: .tutor,
+            questions: qs,
+            secondsPerQuestion: 60
+        )
     }
 
     private var dailyGoalCard: some View {
@@ -226,16 +338,32 @@ struct HomeDashboardView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    let qs = Array(QiyasQuestionBank.questions(for: track).shuffled().prefix(12))
-                    activePracticeSession = PracticeSessionConfig(
-                        title: "تدريب مكثف: \(track.shortTitle)",
-                        track: track,
-                        mode: .intensiveTimed,
-                        questions: qs,
-                        secondsPerQuestion: 45
-                    )
+                    if storeManager.isProUnlocked {
+                        let qs = Array(QiyasQuestionBank.questions(for: track).shuffled().prefix(12))
+                        activePracticeSession = PracticeSessionConfig(
+                            title: "تدريب مكثف: \(track.shortTitle)",
+                            track: track,
+                            mode: .intensiveTimed,
+                            questions: qs,
+                            secondsPerQuestion: 45
+                        )
+                    } else {
+                        let remaining = storeManager.remainingFreeQuestions(for: track)
+                        if remaining > 0 {
+                            let qs = Array(QiyasQuestionBank.questions(for: track).shuffled().prefix(remaining))
+                            activePracticeSession = PracticeSessionConfig(
+                                title: "تجربة \(track.shortTitle) المجانية",
+                                track: track,
+                                mode: .intensiveTimed,
+                                questions: qs,
+                                secondsPerQuestion: 45
+                            )
+                        } else {
+                            paywallTrigger = PaywallTrigger(track: track, trialEnded: true)
+                        }
+                    }
                 } label: {
-                    Label("تدريب مكثف", systemImage: "flame.fill")
+                    Label(storeManager.isProUnlocked ? "تدريب مكثف" : "تجربة مكثفة", systemImage: "flame.fill")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
@@ -246,13 +374,20 @@ struct HomeDashboardView: View {
 
                 if let bp = mockBlueprint {
                     Button {
-                        let qs = QiyasQuestionBank.buildMockQuestions(for: bp)
-                        activeMockSession = MockExamSessionConfig(blueprint: bp, questions: qs)
+                        if storeManager.isProUnlocked {
+                            let qs = QiyasQuestionBank.buildMockQuestions(for: bp)
+                            activeMockSession = MockExamSessionConfig(blueprint: bp, questions: qs)
+                        } else {
+                            paywallTrigger = PaywallTrigger(track: track, trialEnded: false)
+                        }
                     } label: {
-                        Label("اختبار افتراضي", systemImage: "desktopcomputer")
-                            .font(.caption.bold())
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
+                        Label(
+                            "اختبار افتراضي",
+                            systemImage: storeManager.isProUnlocked ? "desktopcomputer" : "lock.fill"
+                        )
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.roundedRectangle(radius: 12))

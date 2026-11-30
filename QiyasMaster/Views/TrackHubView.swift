@@ -4,12 +4,14 @@ struct TrackHubView: View {
     let track: ExamTrack
 
     @EnvironmentObject private var progressStore: UserProgressStore
+    @EnvironmentObject private var storeManager: StoreManager
     @Environment(\.horizontalSizeClass) private var hSize
 
     @State private var activePracticeSession: PracticeSessionConfig?
     @State private var activeMockSession: MockExamSessionConfig?
     @State private var selectedSectionForTopicSheet: ExamSection?
     @State private var showLawsSheet = false
+    @State private var paywallTrigger: PaywallTrigger?
 
     private var trackColor: Color { QiyasTheme.color(for: track) }
 
@@ -30,6 +32,9 @@ struct TrackHubView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     trackHeroHeader
+                    if !storeManager.isProUnlocked {
+                        trialBannerCard
+                    }
                     intensiveModesSection
                     sectionsGridBlock
                     mockExamsSection
@@ -53,11 +58,19 @@ struct TrackHubView: View {
             .sheet(item: $selectedSectionForTopicSheet) { section in
                 TopicDrillPickerSheet(section: section) { sessionConfig in
                     selectedSectionForTopicSheet = nil
-                    activePracticeSession = sessionConfig
+                    launchPracticeSession(
+                        title: sessionConfig.title,
+                        mode: sessionConfig.mode,
+                        pool: sessionConfig.questions,
+                        secondsPerQuestion: sessionConfig.secondsPerQuestion
+                    )
                 }
             }
             .sheet(isPresented: $showLawsSheet) {
                 LawsReferenceSheet(track: track, laws: trackLaws)
+            }
+            .sheet(item: $paywallTrigger) { trigger in
+                PaywallView(highlightTrack: trigger.track, trialEnded: trigger.trialEnded)
             }
         }
     }
@@ -120,6 +133,66 @@ struct TrackHubView: View {
         .calmCard(accent: trackColor)
     }
 
+    private var trialBannerCard: some View {
+        let remaining = storeManager.remainingFreeQuestions(for: track)
+        return HStack(spacing: 12) {
+            Image(systemName: remaining > 0 ? "gift.fill" : "lock.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(remaining > 0 ? QiyasTheme.gold : QiyasTheme.danger)
+                .frame(width: 40, height: 40)
+                .background((remaining > 0 ? QiyasTheme.gold : QiyasTheme.danger).opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(remaining > 0 ? "تجربة مجانية: متبقي \(remaining) من \(StoreManager.freeQuestionsPerTrack) أسئلة" : "انتهت الأسئلة المجانية لمسار \(track.shortTitle)")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(QiyasTheme.textPrimary)
+                Text("افتح النسخة الكاملة بدفعة واحدة مدى الحياة لإكمال جميع الخصائص")
+                    .font(.caption2)
+                    .foregroundStyle(QiyasTheme.textSecondary)
+            }
+
+            Spacer()
+
+            Button("فتح الكل") {
+                paywallTrigger = PaywallTrigger(track: track, trialEnded: remaining == 0)
+            }
+            .font(.caption.bold())
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(QiyasTheme.gold)
+        }
+        .padding(14)
+        .calmCard(accent: QiyasTheme.gold, cornerRadius: 18)
+    }
+
+    private func launchPracticeSession(title: String, mode: TrainingMode, pool: [TrainingQuestion], secondsPerQuestion: Int) {
+        if storeManager.isProUnlocked {
+            activePracticeSession = PracticeSessionConfig(
+                title: title,
+                track: track,
+                mode: mode,
+                questions: pool,
+                secondsPerQuestion: secondsPerQuestion
+            )
+            return
+        }
+
+        let remaining = storeManager.remainingFreeQuestions(for: track)
+        guard remaining > 0 else {
+            paywallTrigger = PaywallTrigger(track: track, trialEnded: true)
+            return
+        }
+
+        let limitedPool = Array(pool.prefix(remaining))
+        activePracticeSession = PracticeSessionConfig(
+            title: "\(title) (تجربة)",
+            track: track,
+            mode: mode,
+            questions: limitedPool,
+            secondsPerQuestion: secondsPerQuestion
+        )
+    }
+
     private var intensiveModesSection: some View {
         let wrongList = progressStore.wrongQuestions(for: track)
         let bookmarkedList = progressStore.bookmarkedQuestions(for: track)
@@ -134,75 +207,93 @@ struct TrackHubView: View {
             LazyVGrid(columns: cols, spacing: 10) {
                 modeActionCard(
                     title: "تدريب مكثف بالوقت",
-                    subtitle: "١٢ سؤالاً • ٤٥ ث/سؤال",
+                    subtitle: storeManager.isProUnlocked ? "١٢ سؤالاً • ٤٥ ث/سؤال" : "تجربة مجانية • ٤٥ ث/سؤال",
                     icon: "flame.fill",
-                    color: QiyasTheme.gold
+                    color: QiyasTheme.gold,
+                    isLocked: !storeManager.isProUnlocked && storeManager.remainingFreeQuestions(for: track) == 0
                 ) {
-                    activePracticeSession = PracticeSessionConfig(
+                    launchPracticeSession(
                         title: "تدريب مكثف: \(track.shortTitle)",
-                        track: track,
                         mode: .intensiveTimed,
-                        questions: Array(trackQuestions.shuffled().prefix(12)),
+                        pool: Array(trackQuestions.shuffled().prefix(12)),
                         secondsPerQuestion: 45
                     )
                 }
 
                 modeActionCard(
                     title: "تدريب شامل بالشرح",
-                    subtitle: "جميع أقسام \(track.shortTitle)",
+                    subtitle: storeManager.isProUnlocked ? "جميع أقسام \(track.shortTitle)" : "تجربة مجانية بالشرح الفوري",
                     icon: "graduationcap.fill",
-                    color: trackColor
+                    color: trackColor,
+                    isLocked: !storeManager.isProUnlocked && storeManager.remainingFreeQuestions(for: track) == 0
                 ) {
-                    activePracticeSession = PracticeSessionConfig(
+                    launchPracticeSession(
                         title: "تدريب شامل: \(track.shortTitle)",
-                        track: track,
                         mode: .tutor,
-                        questions: trackQuestions.shuffled(),
+                        pool: trackQuestions.shuffled(),
                         secondsPerQuestion: 60
                     )
                 }
 
                 modeActionCard(
                     title: "مراجعة أخطائي",
-                    subtitle: "\(wrongList.count) سؤالاً بحاجة لتكرار",
+                    subtitle: storeManager.isProUnlocked ? "\(wrongList.count) سؤالاً بحاجة لتكرار" : "ميزة النسخة الكاملة",
                     icon: "arrow.triangle.2.circlepath.circle.fill",
-                    color: QiyasTheme.danger
+                    color: QiyasTheme.danger,
+                    isLocked: !storeManager.isProUnlocked
                 ) {
-                    activePracticeSession = PracticeSessionConfig(
-                        title: "مراجعة أخطاء \(track.shortTitle)",
-                        track: track,
-                        mode: .mistakeReview,
-                        questions: wrongList,
-                        secondsPerQuestion: 60
-                    )
+                    if storeManager.isProUnlocked {
+                        activePracticeSession = PracticeSessionConfig(
+                            title: "مراجعة أخطاء \(track.shortTitle)",
+                            track: track,
+                            mode: .mistakeReview,
+                            questions: wrongList,
+                            secondsPerQuestion: 60
+                        )
+                    } else {
+                        paywallTrigger = PaywallTrigger(track: track, trialEnded: false)
+                    }
                 }
 
                 modeActionCard(
                     title: "الأسئلة المحفوظة",
-                    subtitle: "\(bookmarkedList.count) سؤالاً في المفضلة",
+                    subtitle: storeManager.isProUnlocked ? "\(bookmarkedList.count) سؤالاً في المفضلة" : "ميزة النسخة الكاملة",
                     icon: "bookmark.fill",
-                    color: QiyasTheme.purple
+                    color: QiyasTheme.purple,
+                    isLocked: !storeManager.isProUnlocked
                 ) {
-                    activePracticeSession = PracticeSessionConfig(
-                        title: "محفوظات \(track.shortTitle)",
-                        track: track,
-                        mode: .bookmarked,
-                        questions: bookmarkedList,
-                        secondsPerQuestion: 60
-                    )
+                    if storeManager.isProUnlocked {
+                        activePracticeSession = PracticeSessionConfig(
+                            title: "محفوظات \(track.shortTitle)",
+                            track: track,
+                            mode: .bookmarked,
+                            questions: bookmarkedList,
+                            secondsPerQuestion: 60
+                        )
+                    } else {
+                        paywallTrigger = PaywallTrigger(track: track, trialEnded: false)
+                    }
                 }
             }
         }
     }
 
-    private func modeActionCard(title: String, subtitle: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+    private func modeActionCard(title: String, subtitle: String, icon: String, color: Color, isLocked: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
-                Image(systemName: icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 38, height: 38)
-                    .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                HStack {
+                    Image(systemName: icon)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(color)
+                        .frame(width: 38, height: 38)
+                        .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Spacer()
+                    if isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(QiyasTheme.gold)
+                    }
+                }
 
                 Text(title)
                     .font(.subheadline.bold())
@@ -276,7 +367,11 @@ struct TrackHubView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    selectedSectionForTopicSheet = section
+                    if storeManager.isProUnlocked || storeManager.remainingFreeQuestions(for: track) > 0 {
+                        selectedSectionForTopicSheet = section
+                    } else {
+                        paywallTrigger = PaywallTrigger(track: track, trialEnded: true)
+                    }
                 } label: {
                     Label("تخصيص الموضوع (\(count))", systemImage: "slider.horizontal.3")
                         .font(.caption.bold())
@@ -288,12 +383,10 @@ struct TrackHubView: View {
                 .tint(color)
 
                 Button {
-                    let qs = Array(QiyasQuestionBank.questions(for: section).shuffled().prefix(10))
-                    activePracticeSession = PracticeSessionConfig(
+                    launchPracticeSession(
                         title: "تمرين \(section.title)",
-                        track: track,
                         mode: .tutor,
-                        questions: qs,
+                        pool: Array(QiyasQuestionBank.questions(for: section).shuffled().prefix(10)),
                         secondsPerQuestion: 50
                     )
                 } label: {
@@ -341,17 +434,27 @@ struct TrackHubView: View {
                     }
                     Spacer()
                     Button {
-                        let qs = QiyasQuestionBank.buildMockQuestions(for: bp)
-                        activeMockSession = MockExamSessionConfig(blueprint: bp, questions: qs)
+                        if storeManager.isProUnlocked {
+                            let qs = QiyasQuestionBank.buildMockQuestions(for: bp)
+                            activeMockSession = MockExamSessionConfig(blueprint: bp, questions: qs)
+                        } else {
+                            paywallTrigger = PaywallTrigger(track: track, trialEnded: false)
+                        }
                     } label: {
-                        Text("ابدأ")
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
+                        HStack(spacing: 4) {
+                            if !storeManager.isProUnlocked {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption2)
+                            }
+                            Text(storeManager.isProUnlocked ? "ابدأ" : "افتح")
+                        }
+                        .font(.subheadline.bold())
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
-                    .tint(trackColor)
+                    .tint(storeManager.isProUnlocked ? trackColor : QiyasTheme.gold)
                 }
                 .padding(14)
                 .calmCard(cornerRadius: 18)
@@ -361,7 +464,11 @@ struct TrackHubView: View {
 
     private var lawsBannerButton: some View {
         Button {
-            showLawsSheet = true
+            if storeManager.isProUnlocked {
+                showLawsSheet = true
+            } else {
+                paywallTrigger = PaywallTrigger(track: track, trialEnded: false)
+            }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "books.vertical.fill")
@@ -373,13 +480,15 @@ struct TrackHubView: View {
                     Text("ملخص القوانين واستراتيجيات الحل السريع")
                         .font(.subheadline.bold())
                         .foregroundStyle(QiyasTheme.textPrimary)
-                    Text("أهم \(trackLaws.count) قاعدة وتكتيك مجرّب لرفع درجتك في \(track.shortTitle)")
+                    Text(storeManager.isProUnlocked
+                         ? "أهم \(trackLaws.count) قاعدة وتكتيك مجرّب لرفع درجتك في \(track.shortTitle)"
+                         : "متاح في النسخة الكاملة • \(trackLaws.count) قاعدة وتكتيك")
                         .font(.caption)
                         .foregroundStyle(QiyasTheme.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.left")
-                    .foregroundStyle(QiyasTheme.textSecondary)
+                Image(systemName: storeManager.isProUnlocked ? "chevron.left" : "lock.fill")
+                    .foregroundStyle(storeManager.isProUnlocked ? QiyasTheme.textSecondary : QiyasTheme.gold)
             }
             .padding(14)
             .calmCard(accent: QiyasTheme.gold, cornerRadius: 18)

@@ -2,8 +2,11 @@ import SwiftUI
 
 struct AnalyticsProgressView: View {
     @EnvironmentObject private var progressStore: UserProgressStore
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var selectedTrack: ExamTrack = .qudurat
     @State private var showResetConfirm = false
+    @State private var showPaywall = false
+    @State private var showPrivacySheet = false
 
     private var trackColor: Color { QiyasTheme.color(for: selectedTrack) }
 
@@ -18,6 +21,7 @@ struct AnalyticsProgressView: View {
                     .pickerStyle(.segmented)
 
                     trackSummaryCard
+                    membershipStatusCard
                     trackSectionsAccuracyCard
                     trackMockHistoryCard
                     settingsGoalCard
@@ -31,6 +35,12 @@ struct AnalyticsProgressView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     StudyThemeToggleButton()
                 }
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(highlightTrack: selectedTrack, trialEnded: false)
+            }
+            .sheet(isPresented: $showPrivacySheet) {
+                AppPrivacyDisclaimerSheet()
             }
             .alert("إعادة ضبط سجل \(selectedTrack.shortTitle)؟", isPresented: $showResetConfirm) {
                 Button("إلغاء", role: .cancel) {}
@@ -191,6 +201,78 @@ struct AnalyticsProgressView: View {
         }
         .padding(16)
         .calmCard()
+    }
+
+    private var membershipStatusCard: some View {
+        let qRemaining = storeManager.remainingFreeQuestions(for: .qudurat)
+        let tRemaining = storeManager.remainingFreeQuestions(for: .tahsili)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: storeManager.isProUnlocked ? "crown.fill" : "gift.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(storeManager.isProUnlocked ? QiyasTheme.gold : QiyasTheme.quduratGreen)
+                    .frame(width: 40, height: 40)
+                    .background((storeManager.isProUnlocked ? QiyasTheme.gold : QiyasTheme.quduratGreen).opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(storeManager.isProUnlocked ? "النسخة الكاملة مفعّلة مدى الحياة" : "الوضع الحالي: تجربة مجانية")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(QiyasTheme.textPrimary)
+                    Text(storeManager.isProUnlocked
+                         ? "لديك وصول كامل ودائم لجميع الأسئلة والاختبارات الافتراضية."
+                         : "المتبقي: \(qRemaining)/\(StoreManager.freeQuestionsPerTrack) قدرات • \(tRemaining)/\(StoreManager.freeQuestionsPerTrack) تحصيلي")
+                        .font(.caption)
+                        .foregroundStyle(QiyasTheme.textSecondary)
+                }
+                Spacer()
+            }
+
+            if !storeManager.isProUnlocked {
+                HStack(spacing: 10) {
+                    Button {
+                        showPaywall = true
+                    } label: {
+                        Label("فتح النسخة الكاملة مدى الحياة", systemImage: "lock.open.fill")
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
+                    .tint(QiyasTheme.quduratGreen)
+
+                    Button {
+                        Task { await storeManager.restorePurchases() }
+                    } label: {
+                        Text("استعادة")
+                            .font(.caption.bold())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
+                    .tint(QiyasTheme.tahsiliBlue)
+                }
+            }
+
+            Button {
+                showPrivacySheet = true
+            } label: {
+                HStack {
+                    Label("سياسة الخصوصية وإخلاء المسؤولية", systemImage: "doc.text.fill")
+                        .font(.caption.bold())
+                    Spacer()
+                    Image(systemName: "chevron.left")
+                        .font(.caption2)
+                }
+                .foregroundStyle(QiyasTheme.textSecondary)
+                .padding(.top, 2)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .calmCard(accent: storeManager.isProUnlocked ? QiyasTheme.gold : QiyasTheme.quduratGreen)
     }
 
     private var dedicationFooterCard: some View {

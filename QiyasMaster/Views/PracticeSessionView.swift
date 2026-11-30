@@ -4,6 +4,7 @@ struct PracticeSessionView: View {
     let config: PracticeSessionConfig
 
     @EnvironmentObject private var progressStore: UserProgressStore
+    @EnvironmentObject private var storeManager: StoreManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var currentIndex: Int = 0
@@ -16,6 +17,8 @@ struct PracticeSessionView: View {
     @State private var totalElapsedSeconds: Int = 0
     @State private var showPassageExpanded: Bool = true
     @State private var showScratchpad: Bool = false
+    @State private var showPaywallSheet: Bool = false
+    @State private var endedDueToTrialLimit: Bool = false
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -66,6 +69,9 @@ struct PracticeSessionView: View {
                 if let q = currentQuestion {
                     MathScratchpadSheet(questionPrompt: q.prompt)
                 }
+            }
+            .sheet(isPresented: $showPaywallSheet) {
+                PaywallView(highlightTrack: config.track, trialEnded: endedDueToTrialLimit)
             }
             .onAppear {
                 if config.mode == .intensiveTimed {
@@ -390,17 +396,20 @@ struct PracticeSessionView: View {
             .tint(QiyasTheme.quduratGreen)
             .disabled(selectedOptionIndex == nil)
         } else {
+            let trialExhaustedNow = !storeManager.isProUnlocked && !storeManager.canAccessQuestion(for: q.track)
             Button {
                 moveToNextQuestion()
             } label: {
-                Text(currentIndex + 1 < config.questions.count ? "السؤال التالي" : "عرض نتيجة التدريب")
+                Text(trialExhaustedNow
+                     ? "إنهاء التجربة المجانية"
+                     : (currentIndex + 1 < config.questions.count ? "السؤال التالي" : "عرض نتيجة التدريب"))
                     .font(.headline.bold())
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.roundedRectangle(radius: 15))
-            .tint(QiyasTheme.tahsiliBlue)
+            .tint(trialExhaustedNow ? QiyasTheme.gold : QiyasTheme.tahsiliBlue)
         }
     }
 
@@ -446,6 +455,37 @@ struct PracticeSessionView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .calmCard(cornerRadius: 18)
 
+                if !storeManager.isProUnlocked {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "crown.fill")
+                                .foregroundStyle(QiyasTheme.gold)
+                            Text(endedDueToTrialLimit ? "أتممت الأسئلة الـ ٥ المجانية لهذا المسار!" : "افتح النسخة الكاملة مدى الحياة")
+                                .font(.headline.bold())
+                                .foregroundStyle(QiyasTheme.textPrimary)
+                        }
+                        Text("لإكمال جميع الأسئلة (\(QiyasQuestionBank.allQuestions.count)+ سؤالاً) والاختبارات الافتراضية ومراجعة الأخطاء، يمكنك الترقية بدفعة واحدة لمرة واحدة فقط.")
+                            .font(.caption)
+                            .foregroundStyle(QiyasTheme.textSecondary)
+                            .lineSpacing(4)
+
+                        Button {
+                            showPaywallSheet = true
+                        } label: {
+                            Label("فتح جميع الخصائص مدى الحياة", systemImage: "lock.open.fill")
+                                .font(.subheadline.bold())
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.roundedRectangle(radius: 13))
+                        .tint(QiyasTheme.gold)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .calmCard(accent: QiyasTheme.gold, cornerRadius: 18)
+                }
+
                 Button("العودة للقسم") {
                     dismiss()
                 }
@@ -465,12 +505,23 @@ struct PracticeSessionView: View {
         sessionAnsweredCount += 1
         if isRight { sessionCorrectCount += 1 }
         progressStore.recordAnswer(question: q, isCorrect: isRight)
+        if !storeManager.isProUnlocked {
+            storeManager.consumeFreeQuestion(for: q.track)
+        }
         withAnimation(.easeInOut(duration: 0.2)) {
             isSubmitted = true
         }
     }
 
     private func moveToNextQuestion() {
+        let activeTrack = currentQuestion?.track ?? config.track ?? .qudurat
+        if !storeManager.isProUnlocked && !storeManager.canAccessQuestion(for: activeTrack) {
+            endedDueToTrialLimit = true
+            isFinished = true
+            showPaywallSheet = true
+            return
+        }
+
         if currentIndex + 1 < config.questions.count {
             currentIndex += 1
             selectedOptionIndex = nil

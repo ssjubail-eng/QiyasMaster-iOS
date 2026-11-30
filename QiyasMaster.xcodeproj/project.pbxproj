@@ -24,6 +24,8 @@
 		BB0001150000000000000015 /* QiyasTahsiliChemBioExtraBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0002160000000000000016 /* QiyasTahsiliChemBioExtraBank.swift */; };
 		BB0001160000000000000016 /* MathToolsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0002170000000000000017 /* MathToolsViews.swift */; };
 		BB0001170000000000000017 /* QiyasMathGeometryExtraBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0002180000000000000018 /* QiyasMathGeometryExtraBank.swift */; };
+		BB0001180000000000000018 /* StoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0002190000000000000019 /* StoreManager.swift */; };
+		BB0001190000000000000019 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0002200000000000000020 /* PaywallView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +48,8 @@
 		BB0002160000000000000016 /* QiyasTahsiliChemBioExtraBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QiyasTahsiliChemBioExtraBank.swift; sourceTree = "<group>"; };
 		BB0002170000000000000017 /* MathToolsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathToolsViews.swift; sourceTree = "<group>"; };
 		BB0002180000000000000018 /* QiyasMathGeometryExtraBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QiyasMathGeometryExtraBank.swift; sourceTree = "<group>"; };
+		BB0002190000000000000019 /* StoreManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreManager.swift; sourceTree = "<group>"; };
+		BB0002200000000000000020 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0002040000000000000004 /* UserProgressStore.swift */,
+				BB0002190000000000000019 /* StoreManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -128,6 +133,7 @@
 				BB0002100000000000000010 /* HomeDashboardView.swift */,
 				BB0002110000000000000011 /* AnalyticsProgressView.swift */,
 				BB0002170000000000000017 /* MathToolsViews.swift */,
+				BB0002200000000000000020 /* PaywallView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -218,6 +224,8 @@
 				BB0001150000000000000015 /* QiyasTahsiliChemBioExtraBank.swift in Sources */,
 				BB0001160000000000000016 /* MathToolsViews.swift in Sources */,
 				BB0001170000000000000017 /* QiyasMathGeometryExtraBank.swift in Sources */,
+				BB0001180000000000000018 /* StoreManager.swift in Sources */,
+				BB0001190000000000000019 /* PaywallView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

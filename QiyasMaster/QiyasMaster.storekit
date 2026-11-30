@@ -1,0 +1,40 @@
+{
+  "identifier" : "F6A8C110-1B22-4C88-9B44-001122334455",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : true,
+      "internalID" : "6740000001",
+      "localizations" : [
+        {
+          "description" : "فتح جميع أسئلة القدرات والتحصيلي والاختبارات الافتراضية مدى الحياة بدفعة واحدة فقط.",
+          "displayName" : "قياس برو - النسخة الكاملة مدى الحياة",
+          "locale" : "ar"
+        },
+        {
+          "description" : "One-time lifetime unlock for all Qudurat & Tahsili questions and mock exams.",
+          "displayName" : "QiyasMaster Pro Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.saud.qiyasmaster.lifetime",
+      "referenceName" : "QiyasMaster Lifetime Unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "ar_SA",
+    "_storefront" : "SAU"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
