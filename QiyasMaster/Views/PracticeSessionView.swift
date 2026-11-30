@@ -35,7 +35,7 @@ struct PracticeSessionView: View {
                     activeQuestionView(q)
                 }
             }
-            .background(CalmAmbientBackground(accent: QiyasTheme.color(for: config.track)))
+            .background(CalmAmbientBackground(accent: QiyasTheme.color(for: config.track ?? .qudurat)))
             .navigationTitle(config.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

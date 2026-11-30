@@ -52,7 +52,7 @@ struct AnalyticsProgressView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: selectedTrack.iconName)
-                    .font(.title3.semibold())
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(trackColor)
                     .frame(width: 42, height: 42)
                     .background(trackColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))

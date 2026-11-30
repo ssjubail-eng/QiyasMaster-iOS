@@ -169,7 +169,7 @@ struct HomeDashboardView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: track.iconName)
-                    .font(.title2.semibold())
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: 50, height: 50)
                     .background(

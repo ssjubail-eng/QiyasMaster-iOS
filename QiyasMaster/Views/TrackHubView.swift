@@ -70,7 +70,7 @@ struct TrackHubView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: track.iconName)
-                    .font(.title2.semibold())
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
                     .background(
@@ -199,7 +199,7 @@ struct TrackHubView: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
                 Image(systemName: icon)
-                    .font(.title3.semibold())
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
                     .frame(width: 38, height: 38)
                     .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -246,7 +246,7 @@ struct TrackHubView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: section.iconName)
-                    .font(.title3.semibold())
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
                     .frame(width: 44, height: 44)
                     .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
