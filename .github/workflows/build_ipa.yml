@@ -1,0 +1,44 @@
+name: Build QiyasMaster iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: xcodebuild -version
+
+      - name: Archive Unsigned Release App
+        run: |
+          xcodebuild \
+            -project QiyasMaster.xcodeproj \
+            -scheme QiyasMaster \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/QiyasMaster.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            archive
+
+      - name: Package IPA
+        run: |
+          rm -rf Payload QiyasMaster-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/QiyasMaster.xcarchive/Products/Applications/QiyasMaster.app Payload/QiyasMaster.app
+          zip -qry QiyasMaster-unsigned.ipa Payload
+          ls -lh QiyasMaster-unsigned.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QiyasMaster-iOS-IPA
+          path: QiyasMaster-unsigned.ipa
+          if-no-files-found: error
