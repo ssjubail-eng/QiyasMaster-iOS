@@ -10,6 +10,7 @@ struct HomeDashboardView: View {
     @State private var activePracticeSession: PracticeSessionConfig?
     @State private var activeMockSession: MockExamSessionConfig?
     @State private var paywallTrigger: PaywallTrigger?
+    @State private var showWordPdfConverter: Bool = false
     @State private var quoteIndex: Int = Int.random(in: 0..<Self.motivationalQuotes.count)
 
     private static let motivationalQuotes: [String] = [
@@ -47,6 +48,7 @@ struct HomeDashboardView: View {
                     }
                     dailyGoalCard
                     isolatedExamPortalsSection
+                    wordPdfConverterCard
                     calmStudyTipCard
                 }
                 .padding(16)
@@ -66,6 +68,9 @@ struct HomeDashboardView: View {
             }
             .sheet(item: $paywallTrigger) { trigger in
                 PaywallView(highlightTrack: trigger.track, trialEnded: trigger.trialEnded)
+            }
+            .sheet(isPresented: $showWordPdfConverter) {
+                WordPdfConverterSheet()
             }
         }
     }
@@ -453,6 +458,52 @@ struct HomeDashboardView: View {
         }
         .padding(16)
         .calmCard(accent: color)
+    }
+
+    private var wordPdfConverterCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: storeManager.isProUnlocked ? "doc.richtext.fill" : "lock.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(QiyasTheme.gold)
+                .frame(width: 44, height: 44)
+                .background(QiyasTheme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 13))
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text("محوّل الملفات: Word ↔ PDF")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(QiyasTheme.textPrimary)
+                    Text(storeManager.isProUnlocked ? "مفعّل" : "النسخة الكاملة")
+                        .font(.caption2.bold())
+                        .foregroundStyle(QiyasTheme.gold)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(QiyasTheme.gold.opacity(0.14), in: Capsule())
+                }
+                Text("حوّل ملخصاتك بين Word (.docx) وPDF بضغطة واحدة داخل جهازك.")
+                    .font(.caption2)
+                    .foregroundStyle(QiyasTheme.textSecondary)
+            }
+
+            Spacer()
+
+            Button {
+                if storeManager.isProUnlocked {
+                    showWordPdfConverter = true
+                } else {
+                    paywallTrigger = PaywallTrigger(track: nil, trialEnded: false)
+                }
+            } label: {
+                Text(storeManager.isProUnlocked ? "فتح" : "ترقية")
+                    .font(.caption.bold())
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 11))
+            .tint(QiyasTheme.gold)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .calmCard(accent: QiyasTheme.gold, cornerRadius: 18)
     }
 
     private var calmStudyTipCard: some View {

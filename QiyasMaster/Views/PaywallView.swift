@@ -161,6 +161,18 @@ struct PaywallView: View {
                 subtitle: "قواعد الحل السريع والأشكال الهندسية ولوح المسودة الرياضي."
             )
             featureRow(
+                icon: "plus.forwardslash.minus",
+                color: QiyasTheme.quduratGreen,
+                title: "آلة حاسبة علمية احترافية للرياضيات والفيزياء",
+                subtitle: "دوال مثلثية ولوغاريتمية وجذور وثوابت الفيزياء مدمجة داخل الاختبارات."
+            )
+            featureRow(
+                icon: "doc.richtext.fill",
+                color: QiyasTheme.tahsiliBlue,
+                title: "محوّل ملفات Word ↔ PDF الاحترافي",
+                subtitle: "تحويل مستندات Word إلى PDF والعكس فوراً على جهازك."
+            )
+            featureRow(
                 icon: "infinity",
                 color: QiyasTheme.purple,
                 title: "تفعيل دائم بدون أي رسوم شهرية",

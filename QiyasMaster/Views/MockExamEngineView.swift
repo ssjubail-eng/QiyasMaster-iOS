@@ -17,6 +17,7 @@ struct MockExamEngineView: View {
     @State private var reviewFilter: ReviewFilter = .all
     @State private var savedResult: MockExamResult?
     @State private var showScratchpad = false
+    @State private var showScientificCalculator = false
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -55,6 +56,14 @@ struct MockExamEngineView: View {
                 }
                 if hasStarted && !isFinished {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        if let q = currentQuestion, q.section == .math || q.section == .physics {
+                            Button {
+                                showScientificCalculator = true
+                            } label: {
+                                Image(systemName: "plus.forwardslash.minus")
+                                    .foregroundStyle(QiyasTheme.gold)
+                            }
+                        }
                         Button {
                             showScratchpad = true
                         } label: {
@@ -86,6 +95,11 @@ struct MockExamEngineView: View {
             .sheet(isPresented: $showScratchpad) {
                 if let q = currentQuestion {
                     MathScratchpadSheet(questionPrompt: q.prompt)
+                }
+            }
+            .sheet(isPresented: $showScientificCalculator) {
+                if let q = currentQuestion {
+                    ScientificCalculatorSheet(subjectTitle: q.section.title)
                 }
             }
             .alert("تسليم الاختبار الافتراضي؟", isPresented: $showFinishConfirmation) {

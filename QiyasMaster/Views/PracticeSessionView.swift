@@ -17,6 +17,7 @@ struct PracticeSessionView: View {
     @State private var totalElapsedSeconds: Int = 0
     @State private var showPassageExpanded: Bool = true
     @State private var showScratchpad: Bool = false
+    @State private var showScientificCalculator: Bool = false
     @State private var showPaywallSheet: Bool = false
     @State private var endedDueToTrialLimit: Bool = false
 
@@ -50,6 +51,14 @@ struct PracticeSessionView: View {
                 }
                 if let q = currentQuestion, !isFinished {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        if q.section == .math || q.section == .physics {
+                            Button {
+                                showScientificCalculator = true
+                            } label: {
+                                Image(systemName: "plus.forwardslash.minus")
+                                    .foregroundStyle(QiyasTheme.gold)
+                            }
+                        }
                         Button {
                             showScratchpad = true
                         } label: {
@@ -68,6 +77,11 @@ struct PracticeSessionView: View {
             .sheet(isPresented: $showScratchpad) {
                 if let q = currentQuestion {
                     MathScratchpadSheet(questionPrompt: q.prompt)
+                }
+            }
+            .sheet(isPresented: $showScientificCalculator) {
+                if let q = currentQuestion {
+                    ScientificCalculatorSheet(subjectTitle: q.section.title)
                 }
             }
             .sheet(isPresented: $showPaywallSheet) {
