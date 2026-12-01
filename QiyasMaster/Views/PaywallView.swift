@@ -145,7 +145,7 @@ struct PaywallView: View {
             featureRow(
                 icon: "desktopcomputer",
                 color: QiyasTheme.tahsiliBlue,
-                title: "\(totalMocks) اختبارات افتراضية محاكية لقياس",
+                title: "\(totalMocks) اختبارات افتراضية محاكية للاختبار",
                 subtitle: "مؤقت حقيقي، خريطة تنقل للأسئلة، وتقرير أداء مفصل لكل قسم."
             )
             featureRow(
@@ -307,7 +307,7 @@ struct AppPrivacyDisclaimerSheet: View {
                         icon: "info.circle.fill",
                         color: QiyasTheme.tahsiliBlue,
                         title: "إخلاء المسؤولية التعليمية",
-                        text: "تطبيق قياس برو هو منصة تدريبية تعليمية مستقلة لمساعدة طلاب المرحلة الثانوية على الاستعداد لاختباري القدرات العامة والتحصيلي، وليس تابعاً أو معتمداً رسمياً من هيئة تقويم التعليم والتدريب (قياس)."
+                        text: "تطبيق قياس برو هو منصة تدريبية تعليمية مستقلة لمساعدة طلاب المرحلة الثانوية على التأسيس والممارسة، ولا يتبع أو يمثّل أي جهة رسمية أو حكومية."
                     )
                 }
                 .padding(16)

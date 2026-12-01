@@ -30,8 +30,8 @@ enum ExamTrack: String, CaseIterable, Identifiable, Codable {
 
     var officialInfo: String {
         switch self {
-        case .qudurat: return "هيئة تقويم التعليم (قياس) • ١٢٠ سؤالاً • ٥ أقسام • ساعتان وخمس دقائق"
-        case .tahsili: return "هيئة تقويم التعليم (قياس) • ١١٠ أسئلة • ٤ مواد علمية • ساعتان"
+        case .qudurat: return "تدريب محاكي لاختبار القدرات • ١٢٠ سؤالاً • ٥ أقسام • ساعتان وخمس دقائق"
+        case .tahsili: return "تدريب محاكي للاختبار التحصيلي • ١١٠ أسئلة • ٤ مواد علمية • ساعتان"
         }
     }
 

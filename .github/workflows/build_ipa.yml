@@ -3,7 +3,7 @@ name: Build QiyasMaster iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, appstore-iap ]
 
 jobs:
   build-ipa:

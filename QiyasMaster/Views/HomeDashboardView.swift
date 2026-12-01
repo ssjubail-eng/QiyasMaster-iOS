@@ -10,6 +10,20 @@ struct HomeDashboardView: View {
     @State private var activePracticeSession: PracticeSessionConfig?
     @State private var activeMockSession: MockExamSessionConfig?
     @State private var paywallTrigger: PaywallTrigger?
+    @State private var quoteIndex: Int = Int.random(in: 0..<Self.motivationalQuotes.count)
+
+    private static let motivationalQuotes: [String] = [
+        "كل سؤال تحلّه اليوم يقرّبك خطوة حقيقية نحو حلمك الجامعي — استمر بثبات.",
+        "التفوّق في القدرات والتحصيلي لا يحتاج عبقرية خارقة، بل تأسيس هادئ وتدريب مستمر.",
+        "أخطاؤك أثناء التدريب هي كنزك الحقيقي؛ كل خطأ تفهمه اليوم لن يتكرر في قاعة الاختبار.",
+        "عشرون دقيقة مركّزة كل يوم تصنع فارقاً ضخماً في درجتك الموزونة بإذن الله.",
+        "لا تقارن بدايتك بنهاية غيرك؛ ركّز على تطوّر مستواك سؤالاً بعد سؤال.",
+        "الهدوء عند قراءة السؤال نصف الإجابة الصحيحة — خذ نفساً عميقاً وفكّر بذكاء.",
+        "من يتقن الأساسيات ويثابر على المراجعة يصل إلى +٩٥ وهو واثق من نفسه.",
+        "الاستمرارية تغلب الحماس المؤقت؛ خطوة صغيرة يومياً أفضل من جهد متقطع.",
+        "أنت تبني مستقبلك الآن — اجعل تعبك اليوم فخراً لك ولأهلك غداً.",
+        "توكل على الله، وابدأ بسؤال واحد الآن، فكل إنجاز عظيم يبدأ بخطوة."
+    ]
 
     private var calmGreeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -27,6 +41,7 @@ struct HomeDashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     welcomeHeroCard
+                    motivationalQuoteCard
                     if !storeManager.isProUnlocked {
                         freeTrialPortalCard
                     }
@@ -100,6 +115,47 @@ struct HomeDashboardView: View {
         }
         .padding(16)
         .calmCard()
+    }
+
+    private var motivationalQuoteCard: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "quote.opening")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(QiyasTheme.purple)
+                .frame(width: 42, height: 42)
+                .background(QiyasTheme.purple.opacity(0.13), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("رسالة تحفيزية لك اليوم")
+                    .font(.caption.bold())
+                    .foregroundStyle(QiyasTheme.purple)
+                Text(Self.motivationalQuotes[quoteIndex % Self.motivationalQuotes.count])
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(QiyasTheme.textPrimary)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 4)
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    quoteIndex = (quoteIndex + 1) % Self.motivationalQuotes.count
+                }
+            } label: {
+                Label("أخرى", systemImage: "sparkles")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 11))
+            .tint(QiyasTheme.purple)
+            .accessibilityLabel("عرض عبارة تشجيعية أخرى")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .calmCard(accent: QiyasTheme.purple, cornerRadius: 18)
     }
 
     private var freeTrialPortalCard: some View {
